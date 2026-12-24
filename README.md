@@ -1,58 +1,89 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Absensi MALAKA
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi absensi kegiatan berbasis QR dinamis untuk **UKM MALAKA (Mahasiswa Melawan Narkotika)**, Universitas Buana Perjuangan Karawang.
 
-## About Laravel
+## Fitur Utama
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Autentikasi khusus NIM:** login menggunakan NIM dan password, tanpa registrasi mandiri. Akun dibuat oleh BPH/admin (satuan atau import CSV), anggota nonaktif ditolak masuk, dan password awal wajib diganti saat login pertama.
+- **3 Peran Pengguna:**
+  - **Anggota (`user`):** absen via scan QR atau kode manual, melihat riwayat dan persentase kehadiran sendiri, mengubah profil dan password.
+  - **BPH (`admin`):** kelola divisi, anggota (tambah/ubah/nonaktifkan/reset password/import CSV), kegiatan, layar proyektor QR, daftar hadir, koreksi status manual, serta rekap dan ekspor Excel/PDF.
+  - **Super Admin (`super_admin`):** seluruh hak BPH ditambah manajemen peran admin, periode kepengurusan, dan pengaturan identitas organisasi.
+- **QR & Kode Manual Dinamis (30 Detik):** QR dan kode manual 6 karakter diturunkan dari rahasia terenkripsi per kegiatan dan berganti otomatis setiap 30 detik (dengan masa tenggang 1 slot sebelumnya). Layar proyektor BPH menampilkan QR besar, kode manual, hitung mundur tersinkron ke jam server, dan jumlah hadir secara live.
+- **Scan Kamera & Cadangan Kode Manual:** halaman absen mobile-first menggunakan kamera browser (`html5-qrcode`) dengan tab kode manual sebagai cadangan apabila izin kamera ditolak atau koneksi non-HTTPS.
+- **Rekap & Ekspor Laporan:** daftar hadir per kegiatan dengan koreksi status (`Hadir`, `Terlambat`, `Izin`, `Sakit`, `Alpa`) dan jejak pengubah, matriks rekap per periode/rentang tanggal/divisi, serta ekspor ke **Excel (`.xlsx`)** dan **PDF** berkop logo MALAKA.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Stack Teknologi
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Backend:** Laravel 13, PHP 8.3+ (diuji di PHP 8.5), Livewire 3 + Volt
+- **Frontend:** Blade, Tailwind CSS v4, Alpine.js, `html5-qrcode`
+- **QR & Ekspor:** `chillerlan/php-qrcode`, `barryvdh/laravel-dompdf`, OpenXML `.xlsx` generator berbasis `zlib`
+- **Database:** MySQL (default lokal) / SQLite (`:memory:` untuk test)
+- **Pengujian & Gaya Kode:** Pest 5, Laravel Pint
 
-## Learning Laravel
+## Prasyarat
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- PHP 8.3+ dengan ekstensi `pdo_mysql`, `gd`, `dom`, `mbstring`, dan `zlib`
+- Composer
+- Node.js & npm
+- MySQL 8+ (atau MariaDB)
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Instalasi Lokal
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+1. Pasang dependency PHP dan JavaScript:
+   ```bash
+   composer install
+   npm install
+   ```
 
-## Agentic Development
+2. Salin file konfigurasi dan buat application key:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+3. Sesuaikan koneksi MySQL di `.env` (pastikan database `absensi_malaka` sudah dibuat):
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=absensi_malaka
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+4. Jalankan migrasi dan seeder awal:
+   ```bash
+   php artisan migrate --seed
+   ```
+
+5. Build asset frontend dan jalankan server lokal:
+   ```bash
+   npm run build
+   php artisan serve
+   ```
+   Untuk mode pengembangan dengan hot-reload Vite, jalankan `npm run dev` di terminal terpisah.
+
+## Akun Awal (Seeder)
+
+Setelah menjalankan `php artisan migrate --seed`, masuk sebagai Super Admin dengan kredensial berikut:
+
+- **NIM:** `superadmin`
+- **Password:** `password`
+
+Saat login pertama kali, sistem otomatis mengarahkan ke halaman ganti password wajib sebelum dapat mengakses beranda.
+
+## Pengujian & Format Kode
+
+Test suite berjalan di SQLite `:memory:` sesuai `phpunit.xml`, sehingga tidak menghapus data di database MySQL lokal.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan test
+vendor/bin/pint
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Catatan Deploy Produksi
 
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- **HTTPS wajib aktif:** akses kamera HP lewat browser (`navigator.mediaDevices.getUserMedia`) hanya diizinkan pada origin `https://` (atau `localhost`). Tanpa HTTPS, anggota otomatis diarahkan menggunakan tab **Kode manual**.
+- Pastikan `.env` produksi menggunakan `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://domain-anda`, dan asset sudah dibuild dengan `npm run build`.
+- Zona waktu aplikasi sudah diatur ke `Asia/Jakarta` dan locale ke `id`.
