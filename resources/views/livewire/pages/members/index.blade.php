@@ -384,7 +384,52 @@ new #[Layout('layouts.app')] #[Title('Anggota')] class extends Component
                 @endif
             </div>
         @else
-            <div class="overflow-x-auto">
+            {{-- Mobile Card Layout (Responsive Design: Desktop table -> Mobile cards) --}}
+            <div class="divide-y divide-slate-100 md:hidden">
+                @foreach ($this->members as $member)
+                    <article wire:key="member-card-{{ $member->id }}" class="space-y-3 p-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-slate-900">{{ $member->name }}</p>
+                                <p class="text-xs text-slate-600">{{ $member->nim }} &middot; {{ $member->role->label() }}</p>
+                            </div>
+                            @if ($member->is_active)
+                                <span class="inline-flex shrink-0 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-600/20">Aktif</span>
+                            @else
+                                <span class="inline-flex shrink-0 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">Nonaktif</span>
+                            @endif
+                        </div>
+
+                        <p class="text-xs text-slate-600">
+                            Divisi: <span class="font-medium text-slate-800">{{ $member->division?->name ?? 'Belum ditentukan' }}</span>
+                            &middot; Angkatan: <span class="font-medium text-slate-800">{{ $member->entry_year ?? '-' }}</span>
+                        </p>
+
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            @can('update', $member)
+                                <button type="button" wire:click="openEdit({{ $member->id }})" class="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-brand-700 hover:bg-brand-50">
+                                    Ubah
+                                </button>
+                            @endcan
+
+                            @can('resetPassword', $member)
+                                <button type="button" wire:click="openResetPassword({{ $member->id }})" class="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                    Reset password
+                                </button>
+                            @endcan
+
+                            @can('toggleActive', $member)
+                                <button type="button" wire:click="toggleActive({{ $member->id }})" class="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold {{ $member->is_active ? 'text-red-700 hover:bg-red-50' : 'text-emerald-700 hover:bg-emerald-50' }}">
+                                    {{ $member->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                </button>
+                            @endcan
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+
+            {{-- Desktop Table Layout --}}
+            <div class="hidden overflow-x-auto md:block">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
                     <thead class="bg-slate-50 text-left text-xs font-semibold text-slate-600">
                         <tr>

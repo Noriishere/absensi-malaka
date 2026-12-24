@@ -178,9 +178,11 @@ new #[Layout('layouts.app')] #[Title('Tampilkan QR Absensi')] class extends Comp
 >
     <header class="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <a href="{{ route('events.index') }}" wire:navigate class="text-sm font-medium text-brand-700 hover:underline">
-                &larr; Kembali ke daftar kegiatan
-            </a>
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-sm text-slate-600">
+                <a href="{{ route('events.index') }}" wire:navigate class="font-medium text-brand-700 hover:underline">Kegiatan</a>
+                <span aria-hidden="true">/</span>
+                <span class="text-slate-900">Tampilkan QR</span>
+            </nav>
             <h1 class="mt-1 text-2xl font-semibold text-slate-900">{{ $event->name }}</h1>
             <p class="mt-0.5 text-sm text-slate-600">
                 {{ $event->location }} &middot; {{ $event->division?->name ?? 'Seluruh UKM' }}

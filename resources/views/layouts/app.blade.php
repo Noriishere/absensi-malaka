@@ -14,18 +14,20 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="bg-slate-50 font-sans text-slate-900 antialiased">
-        <div class="min-h-dvh">
+        <div class="min-h-dvh lg:flex">
             <livewire:layout.navigation />
 
-            <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-                @isset($header)
-                    <header class="mb-6 sm:mb-8">
-                        {{ $header }}
-                    </header>
-                @endisset
+            <div class="min-w-0 flex-1 lg:pl-64">
+                <main class="mx-auto max-w-6xl px-4 pt-6 pb-24 sm:px-6 sm:pt-8 lg:px-8 lg:py-10">
+                    @isset($header)
+                        <header class="mb-6 sm:mb-8">
+                            {{ $header }}
+                        </header>
+                    @endisset
 
-                {{ $slot }}
-            </main>
+                    {{ $slot }}
+                </main>
+            </div>
         </div>
     </body>
 </html>

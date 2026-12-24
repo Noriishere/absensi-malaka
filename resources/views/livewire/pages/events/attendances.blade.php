@@ -210,10 +210,12 @@ new #[Layout('layouts.app')] #[Title('Daftar Hadir Kegiatan')] class extends Com
     <x-slot name="header">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <a href="{{ route('events.index') }}" wire:navigate class="text-sm font-medium text-brand-700 hover:underline">
-                    &larr; Kembali ke daftar kegiatan
-                </a>
-                <h1 class="mt-1 text-2xl font-semibold text-slate-900">Daftar hadir: {{ $event->name }}</h1>
+                <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-sm text-slate-600">
+                    <a href="{{ route('events.index') }}" wire:navigate class="font-medium text-brand-700 hover:underline">Kegiatan</a>
+                    <span aria-hidden="true">/</span>
+                    <span class="text-slate-900">Daftar hadir</span>
+                </nav>
+                <h1 class="mt-1 text-2xl font-semibold text-slate-900">{{ $event->name }}</h1>
                 <p class="mt-0.5 text-sm text-slate-600">
                     {{ $event->check_in_opens_at->translatedFormat('l, j F Y H:i') }} &middot; {{ $event->location }} &middot; Periode {{ $event->period->name }}
                 </p>
@@ -302,7 +304,60 @@ new #[Layout('layouts.app')] #[Title('Daftar Hadir Kegiatan')] class extends Com
                 <p class="mt-1 text-sm text-slate-600">Ubah pencarian atau filter divisi dan status untuk melihat daftar hadir.</p>
             </div>
         @else
-            <div class="overflow-x-auto">
+            {{-- Mobile Card Layout --}}
+            <div class="divide-y divide-slate-100 md:hidden">
+                @foreach ($this->rows as $row)
+                    @php
+                        $member = $row['user'];
+                        $attendance = $row['attendance'];
+                    @endphp
+                    <article wire:key="att-card-{{ $member->id }}" class="space-y-2.5 p-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-slate-900">{{ $member->name }}</p>
+                                <p class="text-xs text-slate-600">{{ $member->nim }} &middot; {{ $member->division?->name ?? 'Tanpa divisi' }}</p>
+                            </div>
+                            @if ($attendance)
+                                <span class="inline-flex shrink-0 rounded-md px-2.5 py-1 text-xs font-medium {{ $attendance->status->badgeClasses() }}">
+                                    {{ $attendance->status->label() }}
+                                </span>
+                            @else
+                                <span class="inline-flex shrink-0 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                                    Belum absen
+                                </span>
+                            @endif
+                        </div>
+
+                        <div class="flex items-center justify-between gap-3 text-xs text-slate-600">
+                            <div>
+                                @if ($attendance)
+                                    <span>{{ $attendance->checked_in_at?->translatedFormat('H:i') ?? '-' }} &middot; {{ $attendance->method->label() }}</span>
+                                @else
+                                    <span>Belum tercatat</span>
+                                @endif
+                            </div>
+
+                            <button type="button" wire:click="openCorrection({{ $member->id }})" class="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-brand-700 hover:bg-brand-50">
+                                Koreksi
+                            </button>
+                        </div>
+
+                        @if ($attendance?->note || $attendance?->editor)
+                            <p class="text-xs text-slate-600">
+                                @if ($attendance?->note)
+                                    <span class="text-slate-800">{{ $attendance->note }}</span>
+                                @endif
+                                @if ($attendance?->editor)
+                                    <span>(Diubah oleh {{ $attendance->editor->name }})</span>
+                                @endif
+                            </p>
+                        @endif
+                    </article>
+                @endforeach
+            </div>
+
+            {{-- Desktop Table Layout --}}
+            <div class="hidden overflow-x-auto md:block">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
                     <thead class="bg-slate-50 text-left text-xs font-semibold text-slate-600">
                         <tr>

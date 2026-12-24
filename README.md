@@ -85,5 +85,5 @@ vendor/bin/pint
 ## Catatan Deploy Produksi
 
 - **HTTPS wajib aktif:** akses kamera HP lewat browser (`navigator.mediaDevices.getUserMedia`) hanya diizinkan pada origin `https://` (atau `localhost`). Tanpa HTTPS, anggota otomatis diarahkan menggunakan tab **Kode manual**.
-- Pastikan `.env` produksi menggunakan `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://domain-anda`, dan asset sudah dibuild dengan `npm run build`.
+- Pastikan `.env` produksi menggunakan `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://domain-anda`, asset sudah dibuild dengan `npm run build`, dan asset statis Livewire sudah dipublish (`php artisan livewire:publish --assets`) agar server web (Nginx/Apache) tidak mengembalikan `404` pada file `.js` Livewire.
 - Zona waktu aplikasi sudah diatur ke `Asia/Jakarta` dan locale ke `id`.

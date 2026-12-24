@@ -107,8 +107,18 @@ new #[Layout('layouts.app')] #[Title('Absen Kegiatan')] class extends Component
     </x-slot>
 
     @if ($successMessage)
-        <section role="status" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center sm:p-8">
-            <p class="text-sm font-semibold text-emerald-800">{{ $successStatusLabel ?? 'Tercatat' }}</p>
+        <section
+            role="status"
+            x-data
+            x-init="if (navigator.vibrate) { navigator.vibrate(120); }"
+            class="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center sm:p-8"
+        >
+            <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-600 text-white" aria-hidden="true">
+                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                </svg>
+            </div>
+            <p class="mt-3 text-sm font-semibold text-emerald-800">{{ $successStatusLabel ?? 'Tercatat' }}</p>
             @if ($successEventName)
                 <h2 class="mt-1 text-xl font-semibold text-slate-900">{{ $successEventName }}</h2>
             @endif

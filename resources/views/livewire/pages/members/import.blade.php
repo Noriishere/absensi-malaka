@@ -113,7 +113,12 @@ new #[Layout('layouts.app')] #[Title('Import Anggota CSV')] class extends Compon
     <x-slot name="header">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h1 class="text-2xl font-semibold text-slate-900">Import anggota dari CSV</h1>
+                <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-sm text-slate-600">
+                    <a href="{{ route('members.index') }}" wire:navigate class="font-medium text-brand-700 hover:underline">Anggota</a>
+                    <span aria-hidden="true">/</span>
+                    <span class="text-slate-900">Import CSV</span>
+                </nav>
+                <h1 class="mt-1 text-2xl font-semibold text-slate-900">Import anggota dari CSV</h1>
                 <p class="mt-1 text-sm text-slate-600">Unggah file CSV, periksa baris yang valid, lalu konfirmasi impor.</p>
             </div>
 
