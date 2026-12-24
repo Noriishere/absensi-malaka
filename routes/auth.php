@@ -1,17 +1,30 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\ChangePasswordController;
+use App\Http\Controllers\Auth\ConfirmPasswordController;
 use Illuminate\Support\Facades\Route;
-use Livewire\Volt\Volt;
 
 Route::middleware('guest')->group(function () {
-    Volt::route('login', 'pages.auth.login')
+    Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
+
+    Route::post('login', [AuthenticatedSessionController::class, 'store']);
 });
 
 Route::middleware(['auth', 'active'])->group(function () {
-    Volt::route('change-password', 'pages.auth.change-password')
+    Route::get('change-password', [ChangePasswordController::class, 'create'])
         ->name('password.change');
 
-    Volt::route('confirm-password', 'pages.auth.confirm-password')
+    Route::post('change-password', [ChangePasswordController::class, 'store'])
+        ->name('password.change.store');
+
+    Route::get('confirm-password', [ConfirmPasswordController::class, 'show'])
         ->name('password.confirm');
+
+    Route::post('confirm-password', [ConfirmPasswordController::class, 'store'])
+        ->name('password.confirm.store');
+
+    Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
+        ->name('logout');
 });

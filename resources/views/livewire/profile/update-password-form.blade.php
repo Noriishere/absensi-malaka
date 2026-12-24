@@ -45,7 +45,8 @@ new class extends Component
         <p class="mt-1 text-sm text-slate-600">Gunakan minimal 8 karakter yang tidak kamu pakai di akun lain.</p>
     </header>
 
-    <form wire:submit="updatePassword" class="mt-6 space-y-5">
+    <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-5">
+        @csrf
         <div>
             <x-input-label for="update_password_current_password" value="Password saat ini" />
             <x-text-input wire:model="current_password" id="update_password_current_password" name="current_password" type="password" class="mt-1.5 block w-full" autocomplete="current-password" />

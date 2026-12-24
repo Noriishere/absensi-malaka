@@ -1,31 +1,33 @@
 <?php
 
-namespace App\Livewire\Forms;
+namespace App\Http\Requests\Auth;
 
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Livewire\Attributes\Validate;
-use Livewire\Form;
 
-class LoginForm extends Form
+class LoginRequest extends FormRequest
 {
-    #[Validate('required|string|max:32', as: 'NIM')]
-    public string $nim = '';
-
-    #[Validate('required|string', as: 'password')]
-    public string $password = '';
-
-    #[Validate('boolean')]
-    public bool $remember = false;
+    public function authorize(): bool
+    {
+        return true;
+    }
 
     /**
-     * The resolved rate limiting throttle key.
+     * @return array<string, array<int, string>>
      */
-    protected ?string $throttleKey = null;
+    public function rules(): array
+    {
+        return [
+            'nim' => ['required', 'string', 'max:32'],
+            'password' => ['required', 'string'],
+            'remember' => ['nullable', 'boolean'],
+        ];
+    }
 
     /**
      * Attempt to authenticate the request's credentials. Deactivated members are rejected.
@@ -36,13 +38,16 @@ class LoginForm extends Form
     {
         $this->ensureIsNotRateLimited();
 
-        $credentials = ['nim' => trim($this->nim), 'password' => $this->password];
+        $credentials = [
+            'nim' => trim((string) $this->string('nim')),
+            'password' => (string) $this->string('password'),
+        ];
 
-        if (! Auth::attemptWhen($credentials, fn (User $user): bool => $user->is_active, $this->remember)) {
+        if (! Auth::attemptWhen($credentials, fn (User $user): bool => $user->is_active, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'form.nim' => $this->isDeactivatedWithValidPassword()
+                'nim' => $this->isDeactivatedWithValidPassword()
                     ? 'Akun kamu sudah dinonaktifkan. Hubungi BPH jika ini keliru.'
                     : trans('auth.failed'),
             ]);
@@ -60,35 +65,34 @@ class LoginForm extends Form
 
         return $user instanceof User
             && ! $user->is_active
-            && Auth::getProvider()->validateCredentials($user, ['password' => $this->password]);
+            && Auth::getProvider()->validateCredentials($user, ['password' => (string) $this->string('password')]);
     }
 
     /**
-     * Ensure the authentication request is not rate limited.
+     * Ensure the login request is not rate limited.
+     *
+     * @throws ValidationException
      */
-    protected function ensureIsNotRateLimited(): void
+    public function ensureIsNotRateLimited(): void
     {
         if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
             return;
         }
 
-        event(new Lockout(request()));
+        event(new Lockout($this));
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'form.nim' => trans('auth.throttle', [
+            'nim' => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
         ]);
     }
 
-    /**
-     * Get the authentication rate limiting throttle key.
-     */
-    protected function throttleKey(): string
+    public function throttleKey(): string
     {
-        return $this->throttleKey ??= Str::transliterate(Str::lower(trim($this->nim)).'|'.request()->ip());
+        return Str::transliterate(Str::lower(trim((string) $this->string('nim'))).'|'.$this->ip());
     }
 }

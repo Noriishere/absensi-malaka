@@ -2,7 +2,6 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
-use Livewire\Volt\Volt;
 
 test('users with a temporary password are sent to the change password page', function (string $uri) {
     $user = User::factory()->mustChangePassword()->create();
@@ -18,29 +17,27 @@ test('change password screen can be rendered', function () {
     $this->actingAs($user)
         ->get('/change-password')
         ->assertOk()
-        ->assertSeeVolt('pages.auth.change-password');
+        ->assertSee('method="POST"', false);
 });
 
 test('users without a temporary password are sent away from the change password page', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user);
-
-    Volt::test('pages.auth.change-password')
-        ->assertRedirect(route('dashboard', absolute: false));
+    $this->actingAs($user)
+        ->get('/change-password')
+        ->assertRedirect(route('dashboard'));
 });
 
 test('temporary password can be replaced', function () {
     $user = User::factory()->mustChangePassword()->create();
 
-    $this->actingAs($user);
-
-    Volt::test('pages.auth.change-password')
-        ->set('password', 'kata-sandi-baru')
-        ->set('password_confirmation', 'kata-sandi-baru')
-        ->call('updatePassword')
-        ->assertHasNoErrors()
-        ->assertRedirect(route('dashboard', absolute: false));
+    $this->actingAs($user)
+        ->post(route('password.change.store'), [
+            'password' => 'kata-sandi-baru',
+            'password_confirmation' => 'kata-sandi-baru',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('dashboard'));
 
     $user->refresh();
 
@@ -53,13 +50,12 @@ test('temporary password can be replaced', function () {
 test('new password must differ from the temporary password', function () {
     $user = User::factory()->mustChangePassword()->create();
 
-    $this->actingAs($user);
-
-    Volt::test('pages.auth.change-password')
-        ->set('password', 'password')
-        ->set('password_confirmation', 'password')
-        ->call('updatePassword')
-        ->assertHasErrors(['password' => 'Password baru harus berbeda dari password sementara.']);
+    $this->actingAs($user)
+        ->post(route('password.change.store'), [
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])
+        ->assertSessionHasErrors(['password' => 'Password baru harus berbeda dari password sementara.']);
 
     expect($user->refresh()->must_change_password)->toBeTrue();
 });
@@ -67,22 +63,19 @@ test('new password must differ from the temporary password', function () {
 test('new password must be confirmed', function () {
     $user = User::factory()->mustChangePassword()->create();
 
-    $this->actingAs($user);
-
-    Volt::test('pages.auth.change-password')
-        ->set('password', 'kata-sandi-baru')
-        ->set('password_confirmation', 'kata-sandi-lain')
-        ->call('updatePassword')
-        ->assertHasErrors(['password' => 'confirmed']);
+    $this->actingAs($user)
+        ->post(route('password.change.store'), [
+            'password' => 'kata-sandi-baru',
+            'password_confirmation' => 'kata-sandi-lain',
+        ])
+        ->assertSessionHasErrors('password');
 });
 
 test('users can logout from the change password page', function () {
     $user = User::factory()->mustChangePassword()->create();
 
-    $this->actingAs($user);
-
-    Volt::test('pages.auth.change-password')
-        ->call('logout')
+    $this->actingAs($user)
+        ->post(route('logout'))
         ->assertRedirect(route('login'));
 
     $this->assertGuest();
