@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+
+@plugin '@tailwindcss/forms';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+
+/*
+ * MALAKA brand palette, taken from malakaubpkarawang.com.
+ * brand-600 (#2C61A7) is the official primary blue; white text on it passes WCAG AA (about 6:1).
+ */
+@theme {
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+
+    --color-brand-50: #eef4fb;
+    --color-brand-100: #d7e5f5;
+    --color-brand-200: #b0cbea;
+    --color-brand-300: #82a9d9;
+    --color-brand-400: #5384c4;
+    --color-brand-500: #3b70b5;
+    --color-brand-600: #2c61a7;
+    --color-brand-700: #244f89;
+    --color-brand-800: #1e406e;
+    --color-brand-900: #183256;
+    --color-brand-950: #0f172a;
+}
+
+@layer base {
+    :focus-visible {
+        outline: 2px solid var(--color-brand-600);
+        outline-offset: 2px;
+    }
+
+    select {
+        appearance: none;
+        -webkit-appearance: none;
+    }
+
+    select::picker-icon {
+        display: none;
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
