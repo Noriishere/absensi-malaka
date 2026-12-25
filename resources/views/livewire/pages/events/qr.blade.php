@@ -15,6 +15,8 @@ new #[Layout('layouts.app')] #[Title('Tampilkan QR Absensi')] class extends Comp
 
     public int $currentSlot = 0;
 
+    public int $slotSeconds = 30;
+
     public int $slotExpiresAtMs = 0;
 
     public int $serverNowMs = 0;
@@ -30,11 +32,14 @@ new #[Layout('layouts.app')] #[Title('Tampilkan QR Absensi')] class extends Comp
     private function syncSlotClock(): void
     {
         $now = now();
-        $slot = app(AttendanceCodeService::class)->currentSlot($now);
+        $codes = app(AttendanceCodeService::class);
+        $slotSeconds = $codes->slotSeconds();
+        $slot = $codes->currentSlot($now);
 
+        $this->slotSeconds = $slotSeconds;
         $this->currentSlot = $slot;
         $this->serverNowMs = $now->getTimestampMs();
-        $this->slotExpiresAtMs = (($slot + 1) * AttendanceCodeService::SLOT_SECONDS) * 1000;
+        $this->slotExpiresAtMs = (($slot + 1) * $slotSeconds) * 1000;
     }
 
     #[Computed]
@@ -66,7 +71,7 @@ new #[Layout('layouts.app')] #[Title('Tampilkan QR Absensi')] class extends Comp
     {
         $leftMs = $this->slotExpiresAtMs - $this->serverNowMs;
 
-        return max(0, min(AttendanceCodeService::SLOT_SECONDS, (int) ceil($leftMs / 1000)));
+        return max(0, min($this->slotSeconds, (int) ceil($leftMs / 1000)));
     }
 
     public function refreshCode(): void
@@ -120,6 +125,7 @@ new #[Layout('layouts.app')] #[Title('Tampilkan QR Absensi')] class extends Comp
     wire:poll.5s="refreshCode"
     x-data="{
         remaining: {{ $this->secondsRemaining }},
+        slotSeconds: {{ $slotSeconds }},
         offsetMs: 0,
         expiresAtMs: {{ $slotExpiresAtMs }},
         refreshing: false,
@@ -128,6 +134,10 @@ new #[Layout('layouts.app')] #[Title('Tampilkan QR Absensi')] class extends Comp
         syncFromWire() {
             const serverNow = Number($wire.serverNowMs);
             const nextExpires = Number($wire.slotExpiresAtMs);
+            const nextDuration = Number($wire.slotSeconds);
+            if (nextDuration > 0) {
+                this.slotSeconds = nextDuration;
+            }
             if (serverNow > 0) {
                 this.offsetMs = serverNow - Date.now();
             }
@@ -158,7 +168,7 @@ new #[Layout('layouts.app')] #[Title('Tampilkan QR Absensi')] class extends Comp
                 return;
             }
 
-            this.remaining = Math.min(30, Math.ceil(leftMs / 1000));
+            this.remaining = Math.min(this.slotSeconds, Math.ceil(leftMs / 1000));
         },
         init() {
             this.syncFromWire();
@@ -279,7 +289,7 @@ new #[Layout('layouts.app')] #[Title('Tampilkan QR Absensi')] class extends Comp
                     </div>
 
                     <p class="text-xs text-slate-300">
-                        Tutup absen: {{ $event->check_in_closes_at->translatedFormat('H:i') }} WIB. QR dan kode berganti otomatis tiap 30 detik.
+                        Tutup absen: {{ $event->check_in_closes_at->translatedFormat('H:i') }} WIB. QR dan kode berganti otomatis tiap {{ $slotSeconds }} detik.
                     </p>
                 </div>
             </div>
@@ -290,7 +300,7 @@ new #[Layout('layouts.app')] #[Title('Tampilkan QR Absensi')] class extends Comp
         <div class="p-6">
             <h2 class="text-lg font-semibold text-slate-900">Buat ulang rahasia QR?</h2>
             <p class="mt-2 text-sm text-slate-600">
-                QR dan kode yang tampil sebelumnya langsung tidak berlaku, termasuk masa tenggang 30 detik. Gunakan ini jika ada dugaan kebocoran.
+                QR dan kode yang tampil sebelumnya langsung tidak berlaku, termasuk masa tenggang {{ $slotSeconds }} detik. Gunakan ini jika ada dugaan kebocoran.
             </p>
 
             <div class="mt-6 flex justify-end gap-3">

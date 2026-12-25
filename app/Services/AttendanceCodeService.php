@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Event;
+use App\Models\Setting;
 use chillerlan\QRCode\Output\QRMarkupSVG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -17,16 +18,22 @@ class AttendanceCodeService
      */
     private const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
+    public function slotSeconds(): int
+    {
+        return Setting::qrRotationSeconds();
+    }
+
     public function currentSlot(?Carbon $at = null): int
     {
-        return intdiv(($at ?? now())->timestamp, self::SLOT_SECONDS);
+        return intdiv(($at ?? now())->timestamp, $this->slotSeconds());
     }
 
     public function secondsRemaining(?Carbon $at = null): int
     {
-        $elapsed = ($at ?? now())->timestamp % self::SLOT_SECONDS;
+        $slotSeconds = $this->slotSeconds();
+        $elapsed = ($at ?? now())->timestamp % $slotSeconds;
 
-        return self::SLOT_SECONDS - $elapsed;
+        return $slotSeconds - $elapsed;
     }
 
     /**

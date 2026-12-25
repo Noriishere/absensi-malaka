@@ -13,6 +13,12 @@ class Setting extends Model
 
     public const DEFAULT_ORGANIZATION_SUBTITLE = 'Universitas Buana Perjuangan Karawang';
 
+    public const DEFAULT_QR_ROTATION_SECONDS = 30;
+
+    public const MIN_QR_ROTATION_SECONDS = 15;
+
+    public const MAX_QR_ROTATION_SECONDS = 300;
+
     protected $primaryKey = 'key';
 
     public $incrementing = false;
@@ -50,5 +56,18 @@ class Setting extends Model
     {
         return static::getValue('organization_subtitle', self::DEFAULT_ORGANIZATION_SUBTITLE)
             ?: self::DEFAULT_ORGANIZATION_SUBTITLE;
+    }
+
+    public static function qrRotationSeconds(): int
+    {
+        $raw = static::getValue('qr_rotation_seconds');
+
+        if ($raw === null || ! ctype_digit($raw)) {
+            return self::DEFAULT_QR_ROTATION_SECONDS;
+        }
+
+        $seconds = (int) $raw;
+
+        return max(self::MIN_QR_ROTATION_SECONDS, min(self::MAX_QR_ROTATION_SECONDS, $seconds));
     }
 }

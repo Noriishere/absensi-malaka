@@ -5,6 +5,7 @@ use App\Enums\AttendanceStatus;
 use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Period;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\AttendanceCodeService;
 use Illuminate\Support\Carbon;
@@ -169,6 +170,39 @@ test('event with attendance records cannot be deleted', function () {
         ->call('confirmDelete', $event->id);
 
     expect(Event::query()->find($event->id))->not->toBeNull();
+});
+
+test('qr rotation follows global setting configured by super admin', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-25 19:05:10'));
+
+    Setting::setValue('qr_rotation_seconds', '60');
+
+    $event = Event::factory()->open()->create();
+    $codes = app(AttendanceCodeService::class);
+    $member = User::factory()->create();
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->get(route('events.qr', $event))
+        ->assertOk()
+        ->assertSee('tiap 60 detik');
+
+    // A QR from 55 seconds ago is still within the previous 60-second grace slot.
+    $previousSlotPayload = $codes->qrPayload($event, now()->subSeconds(55));
+    $this->actingAs($member);
+    Volt::test('pages.check-in')
+        ->call('submitQr', $previousSlotPayload)
+        ->assertSet('errorMessage', null);
+
+    // A QR from 125 seconds ago (2 slots old at 60s) must be rejected.
+    $otherMember = User::factory()->create();
+    $expiredPayload = $codes->qrPayload($event, now()->subSeconds(125));
+    $this->actingAs($otherMember);
+    Volt::test('pages.check-in')
+        ->call('submitQr', $expiredPayload)
+        ->assertSee('QR sudah kedaluwarsa');
+
+    Carbon::setTestNow();
 });
 
 test('check-in is rate limited after fifteen attempts', function () {

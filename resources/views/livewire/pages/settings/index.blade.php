@@ -17,6 +17,8 @@ new #[Layout('layouts.app')] #[Title('Pengaturan')] class extends Component
 
     public string $activePeriodId = '';
 
+    public int $qrRotationSeconds = Setting::DEFAULT_QR_ROTATION_SECONDS;
+
     public function mount(): void
     {
         Gate::authorize('manage-system');
@@ -24,6 +26,7 @@ new #[Layout('layouts.app')] #[Title('Pengaturan')] class extends Component
         $this->organizationName = Setting::organizationName();
         $this->organizationSubtitle = Setting::organizationSubtitle();
         $this->activePeriodId = (string) (Period::query()->active()->value('id') ?? '');
+        $this->qrRotationSeconds = Setting::qrRotationSeconds();
     }
 
     #[Computed]
@@ -44,14 +47,21 @@ new #[Layout('layouts.app')] #[Title('Pengaturan')] class extends Component
             'organizationName' => ['required', 'string', 'max:150'],
             'organizationSubtitle' => ['required', 'string', 'max:150'],
             'activePeriodId' => ['nullable', 'exists:periods,id'],
+            'qrRotationSeconds' => [
+                'required',
+                'integer',
+                'between:'.Setting::MIN_QR_ROTATION_SECONDS.','.Setting::MAX_QR_ROTATION_SECONDS,
+            ],
         ], [], [
             'organizationName' => 'nama organisasi',
             'organizationSubtitle' => 'sub-judul organisasi',
             'activePeriodId' => 'periode aktif',
+            'qrRotationSeconds' => 'durasi rotasi QR',
         ]);
 
         Setting::setValue('organization_name', trim($validated['organizationName']));
         Setting::setValue('organization_subtitle', trim($validated['organizationSubtitle']));
+        Setting::setValue('qr_rotation_seconds', (string) $validated['qrRotationSeconds']);
 
         if (($validated['activePeriodId'] ?? '') !== '') {
             DB::transaction(function () use ($validated): void {
@@ -103,6 +113,23 @@ new #[Layout('layouts.app')] #[Title('Pengaturan')] class extends Component
                     </select>
                     <x-input-error :messages="$errors->get('activePeriodId')" class="mt-2" />
                 @endif
+            </div>
+
+            <div>
+                <x-input-label for="qr-rotation-seconds" value="Durasi rotasi QR &amp; kode (detik)" />
+                <x-text-input
+                    wire:model="qrRotationSeconds"
+                    id="qr-rotation-seconds"
+                    type="number"
+                    min="{{ Setting::MIN_QR_ROTATION_SECONDS }}"
+                    max="{{ Setting::MAX_QR_ROTATION_SECONDS }}"
+                    class="mt-1.5 block w-full sm:max-w-xs"
+                    required
+                />
+                <p class="mt-1.5 text-xs text-slate-600">
+                    Rentang {{ Setting::MIN_QR_ROTATION_SECONDS }} sampai {{ Setting::MAX_QR_ROTATION_SECONDS }} detik (default {{ Setting::DEFAULT_QR_ROTATION_SECONDS }} detik). Masa tenggang slot sebelumnya mengikuti durasi ini.
+                </p>
+                <x-input-error :messages="$errors->get('qrRotationSeconds')" class="mt-2" />
             </div>
 
             <div class="pt-2">
